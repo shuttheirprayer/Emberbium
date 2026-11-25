@@ -16,11 +16,21 @@ public abstract class SpriteContentsMixin implements SpriteContentsExtended {
     private SpriteContents.AnimatedTexture animatedTexture;
 
     @Unique
-    private boolean active;
+    private static final int ACTIVE_TICKS = 4;
+
+    @Unique
+    private int active;
 
     @Override
     public void sodium$setActive(boolean value) {
-        this.active = value;
+        this.active = value ? ACTIVE_TICKS : 0;
+    }
+
+    @Override
+    public void sodium$decayActive() {
+        if (this.active > 0) {
+            this.active--;
+        }
     }
 
     @Override
@@ -30,6 +40,6 @@ public abstract class SpriteContentsMixin implements SpriteContentsExtended {
 
     @Override
     public boolean sodium$isActive() {
-        return this.active;
+        return this.active > 0;
     }
 }

@@ -63,6 +63,6 @@ public class SpriteContentsAnimatorImplMixin {
     @Inject(method = "tickAndUpload", at = @At("TAIL"))
     private void postTick(CallbackInfo ci) {
         SpriteContentsExtended parent = (SpriteContentsExtended) this.parent;
-        parent.sodium$setActive(false);
+        parent.sodium$decayActive();
     }
 }

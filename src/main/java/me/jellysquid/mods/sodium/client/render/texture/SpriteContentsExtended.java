@@ -4,5 +4,7 @@ public interface SpriteContentsExtended {
     void sodium$setActive(boolean value);
     boolean sodium$isActive();
 
+    void sodium$decayActive();
+
     boolean sodium$hasAnimation();
 }

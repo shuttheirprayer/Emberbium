@@ -27,6 +27,8 @@ public class RenderRegionManager {
 
     private final ChunkVertexType vertexType;
 
+    private int updateFrames;
+
     public RenderRegionManager(CommandList commandList, ChunkVertexType vertexType) {
         this.stagingBuffer = createStagingBuffer(commandList);
         this.vertexType = vertexType;
@@ -34,6 +36,10 @@ public class RenderRegionManager {
 
     public void update() {
         this.stagingBuffer.flip();
+
+        if ((++this.updateFrames & 7) != 0) {
+            return;
+        }
 
         try (CommandList commandList = RenderDevice.INSTANCE.createCommandList()) {
             Iterator<RenderRegion> it = this.regions.values()

@@ -27,6 +27,18 @@ public class SpriteUtil {
         }
     }
 
+    public static void markSpriteActiveForFrame(@Nullable TextureAtlasSprite sprite) {
+        if (sprite == null) {
+            return;
+        }
+
+        SpriteContentsExtended contents = (SpriteContentsExtended) sprite.contents();
+
+        if (!contents.sodium$isActive()) {
+            contents.sodium$setActive(true);
+        }
+    }
+
     public static boolean hasAnimation(TextureAtlasSprite sprite) {
         return ((SpriteContentsExtended) sprite.contents()).sodium$hasAnimation();
     }

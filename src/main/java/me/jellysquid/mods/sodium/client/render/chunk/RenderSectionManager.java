@@ -101,6 +101,10 @@ public class RenderSectionManager {
     private @Nullable BlockPos lastCameraPosition;
     private Vec3 cameraPosition = Vec3.ZERO;
 
+    private long lastSortScanBlock = Long.MIN_VALUE;
+
+    private int spriteTickPhase;
+
     private final boolean translucencySorting;
 
     public RenderSectionManager(ClientLevel world, int renderDistance, CommandList commandList) {
@@ -152,6 +156,14 @@ public class RenderSectionManager {
     private void checkTranslucencyChange() {
         if(!this.translucencySorting || lastCameraPosition == null)
             return;
+
+        long cameraBlock = lastCameraPosition.asLong();
+
+        if (cameraBlock == this.lastSortScanBlock) {
+            return;
+        }
+
+        this.lastSortScanBlock = cameraBlock;
 
         int camSectionX = SectionPos.blockToSectionCoord(cameraPosition.x);
         int camSectionY = SectionPos.blockToSectionCoord(cameraPosition.y);
@@ -340,11 +352,16 @@ public class RenderSectionManager {
 
     public void tickVisibleRenders() {
         Iterator<ChunkRenderList> it = this.renderLists.iterator();
+        int phase = this.spriteTickPhase++ & 3;
 
         while (it.hasNext()) {
             ChunkRenderList renderList = it.next();
 
             var region = renderList.getRegion();
+
+            if (((region.getChunkX() >> 3) + (region.getChunkY() >> 2) + (region.getChunkZ() >> 3) & 3) != phase) {
+                continue;
+            }
             var iterator = renderList.sectionsWithSpritesIterator();
 
             if (iterator == null) {
@@ -365,7 +382,7 @@ public class RenderSectionManager {
                 }
 
                 for (TextureAtlasSprite sprite : sprites) {
-                    SpriteUtil.markSpriteActive(sprite);
+                    SpriteUtil.markSpriteActiveForFrame(sprite);
                 }
             }
         }
