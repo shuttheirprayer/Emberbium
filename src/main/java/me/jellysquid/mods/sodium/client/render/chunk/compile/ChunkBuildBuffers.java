@@ -30,6 +30,7 @@ public class ChunkBuildBuffers {
     private final Reference2ReferenceOpenHashMap<TerrainRenderPass, BakedChunkModelBuilder> builders = new Reference2ReferenceOpenHashMap<>();
 
     private final ChunkVertexType vertexType;
+    private int visibleFaces = ModelQuadFacing.ALL;
 
     public ChunkBuildBuffers(ChunkVertexType vertexType) {
         this.vertexType = vertexType;
@@ -64,11 +65,11 @@ public class ChunkBuildBuffers {
      * have been rendered to pass the finished meshes over to the graphics card. This function can be called multiple
      * times to return multiple copies.
      */
-    public BuiltSectionMeshParts createMesh(TerrainRenderPass pass) {
-        return this.createMesh(pass, ModelQuadFacing.ALL);
+    public void setVisibleFaces(int visibleFaces) {
+        this.visibleFaces = visibleFaces;
     }
 
-    public BuiltSectionMeshParts createMesh(TerrainRenderPass pass, int visibleFaces) {
+    public BuiltSectionMeshParts createMesh(TerrainRenderPass pass) {
         var builder = this.builders.get(pass);
 
         List<ByteBuffer> vertexBuffers = new ArrayList<>();
@@ -76,7 +77,7 @@ public class ChunkBuildBuffers {
 
         int vertexCount = 0;
 
-        ModelQuadFacing[] facingsToUpload = pass.isSorted() ? ONLY_UNASSIGNED : VISIBLE_FIRST[visibleFaces & ModelQuadFacing.ALL];
+        ModelQuadFacing[] facingsToUpload = pass.isSorted() ? ONLY_UNASSIGNED : VISIBLE_FIRST[this.visibleFaces & ModelQuadFacing.ALL];
         TranslucentQuadAnalyzer.SortState sortState = pass.isSorted() ? builder.getVertexBuffer(ModelQuadFacing.UNASSIGNED).getSortState() : null;
 
         for (ModelQuadFacing facing : facingsToUpload) {

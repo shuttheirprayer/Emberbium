@@ -24,6 +24,7 @@ import net.minecraftforge.common.ForgeConfig;
 import org.embeddedt.embeddium.client.gui.options.StandardOptions;
 import org.embeddedt.embeddium.impl.gui.options.FullscreenResolutionHelper;
 import org.embeddedt.embeddium.render.ShaderModBridge;
+import org.embeddedt.embeddium.render.chunk.ChunkFadeIn;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
 
@@ -264,6 +265,12 @@ public class SodiumGameOptionPages {
                         .setId(StandardOptions.Option.CHUNK_FADE_IN)
                         .setControl(TickBoxControl::new)
                         .setBinding((opts, value) -> opts.quality.enableChunkFadeIn = value, opts -> opts.quality.enableChunkFadeIn)
+                        .setImpact(OptionImpact.LOW)
+                        .build())
+                .add(OptionImpl.createBuilder(int.class, sodiumOpts)
+                        .setId(StandardOptions.Option.CHUNK_FADE_IN_DURATION)
+                        .setControl(option -> new SliderControl(option, ChunkFadeIn.MIN_DURATION_MILLIS, ChunkFadeIn.MAX_DURATION_MILLIS, 50, ControlValueFormatter.translateVariable("embeddium.options.chunk_fade_in_duration.value")))
+                        .setBinding((opts, value) -> opts.quality.chunkFadeInDuration = value, opts -> opts.quality.chunkFadeInDuration)
                         .setImpact(OptionImpact.LOW)
                         .build())
                 .build());

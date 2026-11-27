@@ -71,6 +71,7 @@ public class SodiumGameOptions {
         public boolean enableVignette = true;
 
         public boolean enableChunkFadeIn = true;
+        public int chunkFadeInDuration = 750;
 
         public boolean useQuadNormalsForShading = false;
     }

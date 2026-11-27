@@ -34,8 +34,8 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
 
     private boolean isIndexedPass;
 
-    private int minSectionDistance = 0;
-    private int maxSectionDistance = Integer.MAX_VALUE;
+    private static int minSectionDistance = 0;
+    private static int maxSectionDistance = Integer.MAX_VALUE;
 
     private final float[] fadeInProgress = new float[RenderRegion.REGION_SIZE];
 
@@ -66,8 +66,6 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
 
         this.isIndexedPass = renderPass.isSorted();
 
-        boolean mergeDraws = !this.isIndexedPass;
-
         boolean fadeIn = ChunkFadeIn.active();
         int fadeInNow = fadeIn ? ChunkFadeIn.now() : 0;
         boolean fadeInBound = false;
@@ -82,8 +80,7 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
                 continue;
             }
 
-            fillCommandBuffer(this.batch, region, storage, renderList, camera, renderPass, useBlockFaceCulling, mergeDraws,
-                    this.minSectionDistance, this.maxSectionDistance);
+            fillCommandBuffer(this.batch, region, storage, renderList, camera, renderPass, useBlockFaceCulling);
 
             if (this.batch.isEmpty()) {
                 continue;
@@ -124,10 +121,7 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
                                           ChunkRenderList renderList,
                                           CameraTransform camera,
                                           TerrainRenderPass pass,
-                                          boolean useBlockFaceCulling,
-                                          boolean mergeDraws,
-                                          int minSectionDistance,
-                                          int maxSectionDistance) {
+                                          boolean useBlockFaceCulling) {
         batch.clear();
 
         var iterator = renderList.sectionsWithGeometryIterator(pass.isReverseOrder());
@@ -141,6 +135,7 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
         int originZ = renderRegion.getChunkZ();
 
         int indexPointerMask = pass.isSorted() ? 0xFFFFFFFF : 0;
+        boolean mergeDraws = !pass.isSorted();
 
         boolean filterByDistance = minSectionDistance > 0 || maxSectionDistance != Integer.MAX_VALUE;
         int cameraSectionX = camera.intX >> 4;
@@ -334,8 +329,8 @@ public class DefaultChunkRenderer extends ShaderChunkRenderer {
 
     @Override
     public void setSectionDistanceRange(int min, int max) {
-        this.minSectionDistance = min;
-        this.maxSectionDistance = max;
+        minSectionDistance = min;
+        maxSectionDistance = max;
     }
 
     @Override

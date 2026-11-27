@@ -77,11 +77,11 @@ public class RenderRegion {
 
         if (this.fadeInStarts == null) {
             this.fadeInStarts = new int[REGION_SIZE];
-            Arrays.fill(this.fadeInStarts, now - ChunkFadeIn.DURATION_MILLIS);
+            Arrays.fill(this.fadeInStarts, now - ChunkFadeIn.MAX_DURATION_MILLIS);
         }
 
         this.fadeInStarts[sectionIndex] = now;
-        this.fadeInEnd = now + ChunkFadeIn.DURATION_MILLIS;
+        this.fadeInEnd = now + ChunkFadeIn.duration();
     }
 
     public boolean isFadingIn(int now) {
@@ -99,9 +99,10 @@ public class RenderRegion {
 
     public void writeFadeIn(float[] progress, int now) {
         int[] starts = this.fadeInStarts;
+        int duration = ChunkFadeIn.duration();
 
         for (int i = 0; i < REGION_SIZE; i++) {
-            progress[i] = ChunkFadeIn.progress(starts[i], now);
+            progress[i] = ChunkFadeIn.progress(starts[i], now, duration);
         }
     }
 
