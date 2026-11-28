@@ -8,8 +8,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.extensions.IForgeBakedModel;
 import net.minecraftforge.client.model.data.ModelData;
+import org.embeddedt.embeddium.model.CulledOnlyBakedModel;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Intrinsic;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,7 +19,11 @@ import org.spongepowered.asm.mixin.Shadow;
 import java.util.List;
 
 @Mixin(value = SimpleBakedModel.class, priority = 700)
-public abstract class SimpleBakedModelMixin implements IForgeBakedModel {
+public abstract class SimpleBakedModelMixin implements IForgeBakedModel, CulledOnlyBakedModel {
+    @Shadow
+    @Final
+    protected List<BakedQuad> unculledFaces;
+
     @Shadow
     public abstract List<BakedQuad> getQuads(@Nullable BlockState pState, @Nullable Direction pDirection, RandomSource pRandom);
 
@@ -29,5 +35,10 @@ public abstract class SimpleBakedModelMixin implements IForgeBakedModel {
     @Override
     public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand, @NotNull ModelData data, @Nullable RenderType renderType) {
         return this.getQuads(state, side, rand);
+    }
+
+    @Override
+    public boolean embeddium$hasOnlyCulledQuads() {
+        return ((Object) this).getClass() == SimpleBakedModel.class && this.unculledFaces.isEmpty();
     }
 }

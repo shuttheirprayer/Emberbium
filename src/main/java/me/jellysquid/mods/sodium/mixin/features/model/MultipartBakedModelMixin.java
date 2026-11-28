@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.ChunkRenderTypeSet;
 import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.model.data.MultipartModelData;
+import org.embeddedt.embeddium.model.CulledOnlyBakedModel;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.*;
@@ -25,7 +26,7 @@ import java.util.concurrent.locks.StampedLock;
 import java.util.function.Predicate;
 
 @Mixin(MultiPartBakedModel.class)
-public class MultipartBakedModelMixin {
+public class MultipartBakedModelMixin implements CulledOnlyBakedModel {
     @Unique
     private final Map<BlockState, BakedModel[]> stateCacheFast = new Reference2ReferenceOpenHashMap<>();
     @Unique
@@ -37,6 +38,9 @@ public class MultipartBakedModelMixin {
 
     @Unique
     private boolean embeddium$hasCustomRenderTypes;
+
+    @Unique
+    private byte embeddium$culledOnly;
 
     /**
      * @author embeddedt
@@ -178,5 +182,24 @@ public class MultipartBakedModelMixin {
         }
 
         return ChunkRenderTypeSet.union(sets);
+    }
+
+    @Override
+    public boolean embeddium$hasOnlyCulledQuads() {
+        byte result = this.embeddium$culledOnly;
+
+        if (result == 0) {
+            boolean culledOnly = ((Object) this).getClass() == MultiPartBakedModel.class;
+
+            for (int i = 0; culledOnly && i < this.selectors.size(); i++) {
+                BakedModel inner = this.selectors.get(i).getRight();
+                culledOnly = inner instanceof CulledOnlyBakedModel c && c.embeddium$hasOnlyCulledQuads();
+            }
+
+            result = (byte) (culledOnly ? 1 : 2);
+            this.embeddium$culledOnly = result;
+        }
+
+        return result == 1;
     }
 }

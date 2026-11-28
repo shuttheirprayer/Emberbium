@@ -11,6 +11,7 @@ import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.ChunkRenderTypeSet;
 import net.minecraftforge.client.model.data.ModelData;
+import org.embeddedt.embeddium.model.CulledOnlyBakedModel;
 import org.embeddedt.embeddium.model.UnwrappableBakedModel;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.*;
 import java.util.*;
 
 @Mixin(WeightedBakedModel.class)
-public class WeightedBakedModelMixin implements UnwrappableBakedModel {
+public class WeightedBakedModelMixin implements UnwrappableBakedModel, CulledOnlyBakedModel {
     @Shadow
     @Final
     private List<WeightedEntry.Wrapper<BakedModel>> list;
@@ -27,6 +28,9 @@ public class WeightedBakedModelMixin implements UnwrappableBakedModel {
     @Shadow
     @Final
     private int totalWeight;
+
+    @Unique
+    private byte embeddium$culledOnly;
 
     /**
      * @author JellySquid
@@ -87,5 +91,24 @@ public class WeightedBakedModelMixin implements UnwrappableBakedModel {
         }
 
         return null;
+    }
+
+    @Override
+    public boolean embeddium$hasOnlyCulledQuads() {
+        byte result = this.embeddium$culledOnly;
+
+        if (result == 0) {
+            boolean culledOnly = ((Object) this).getClass() == WeightedBakedModel.class;
+
+            for (int i = 0; culledOnly && i < this.list.size(); i++) {
+                BakedModel inner = this.list.get(i).getData();
+                culledOnly = inner instanceof CulledOnlyBakedModel c && c.embeddium$hasOnlyCulledQuads();
+            }
+
+            result = (byte) (culledOnly ? 1 : 2);
+            this.embeddium$culledOnly = result;
+        }
+
+        return result == 1;
     }
 }

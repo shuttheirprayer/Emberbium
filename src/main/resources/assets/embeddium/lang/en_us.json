@@ -8,6 +8,8 @@
   "embeddium.options.use_quad_normals_for_lighting.tooltip": "When enabled, Emberbium will apply shading to non-vanilla block faces based on the true direction they are facing, not their axis-aligned direction. This can improve lighting quality when the Forge experimental light pipeline is disabled (which is recommended for best performance).\n\nIt has no effect if the experimental light pipeline is enabled.",
   "embeddium.options.use_render_pass_optimization.name": "Use Render Pass Optimization",
   "embeddium.options.use_render_pass_optimization.tooltip": "When enabled, Emberbium will detect block model faces that are marked as transparent (or translucent) when the texture is actually opaque (or transparent) and automatically use a more optimal render pass for them.\n\nThis optimization has no effect when a shader pack is active.",
+  "embeddium.options.use_hidden_block_skip.name": "Skip Hidden Blocks When Meshing",
+  "embeddium.options.use_hidden_block_skip.tooltip": "When enabled, Emberbium skips the model work for blocks whose six sides are all covered by neighbouring blocks.",
   "embeddium.options.chunk_fade_in.name": "Chunk Fade-In",
   "embeddium.options.chunk_fade_in.tooltip": "When enabled, newly loaded chunks fade in out of the fog over a short moment instead of popping in. Chunks that are not fading cost nothing extra.\n\nThis has no effect when a shader pack is active.",
   "embeddium.options.chunk_fade_in_duration.name": "Chunk Fade-In Duration",

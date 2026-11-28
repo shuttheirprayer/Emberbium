@@ -2,6 +2,7 @@ package me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ByteOpenHashMap;
 import me.jellysquid.mods.sodium.client.SodiumClientMod;
 import me.jellysquid.mods.sodium.client.compat.ccl.SinkingVertexBuilder;
 import me.jellysquid.mods.sodium.client.model.color.ColorProvider;
@@ -38,6 +39,7 @@ import org.embeddedt.embeddium.api.BlockRendererRegistry;
 import org.embeddedt.embeddium.api.model.EmbeddiumBakedModelExtension;
 import org.embeddedt.embeddium.impl.render.chunk.sprite.SpriteTransparencyLevel;
 import org.embeddedt.embeddium.impl.render.chunk.sprite.SpriteTransparencyLevelHolder;
+import org.embeddedt.embeddium.model.CulledOnlyBakedModel;
 import org.embeddedt.embeddium.render.ShaderModBridge;
 import org.embeddedt.embeddium.render.chunk.ChunkColorWriter;
 import org.embeddedt.embeddium.render.frapi.FRAPIModelUtils;
@@ -97,6 +99,10 @@ public class BlockRenderer {
 
     private final boolean useRenderPassOptimization;
 
+    private final boolean useHiddenBlockSkip;
+    private final Reference2ByteOpenHashMap<BlockState> customRendererStates = new Reference2ByteOpenHashMap<>();
+    private int customRendererGeneration = -1;
+
     public BlockRenderer(ColorProviderRegistry colorRegistry, LightPipelineProvider lighters) {
         this.colorProviderRegistry = colorRegistry;
         this.lighters = lighters;
@@ -105,6 +111,44 @@ public class BlockRenderer {
         this.useAmbientOcclusion = Minecraft.useAmbientOcclusion();
         this.fabricModelRenderingHandler = FRAPIRenderHandler.INDIGO_PRESENT ? new IndigoBlockRenderContext(this.occlusionCache, lighters.getLightData()) : null;
         this.useRenderPassOptimization = SodiumClientMod.options().performance.useRenderPassOptimization && !ShaderModBridge.areShadersEnabled();
+        this.useHiddenBlockSkip = SodiumClientMod.options().performance.useHiddenBlockSkip;
+    }
+
+    public boolean isHiddenModelBlock(BlockState state, BakedModel model, BlockAndTintGetter view, BlockPos pos) {
+        if (!this.useHiddenBlockSkip || !(model instanceof CulledOnlyBakedModel culledOnly) || !culledOnly.embeddium$hasOnlyCulledQuads()) {
+            return false;
+        }
+
+        if (this.mayUseCustomRenderer(state)) {
+            return false;
+        }
+
+        for (Direction face : DirectionUtil.ALL_DIRECTIONS) {
+            if (this.occlusionCache.shouldDrawSide(state, view, pos, face)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private boolean mayUseCustomRenderer(BlockState state) {
+        BlockRendererRegistry registry = BlockRendererRegistry.instance();
+        int generation = registry.generation();
+
+        if (generation != this.customRendererGeneration) {
+            this.customRendererStates.clear();
+            this.customRendererGeneration = generation;
+        }
+
+        byte cached = this.customRendererStates.getByte(state);
+
+        if (cached == 0) {
+            cached = (byte) (registry.mayHandle(state) ? 1 : 2);
+            this.customRendererStates.put(state, cached);
+        }
+
+        return cached == 1;
     }
 
     /**

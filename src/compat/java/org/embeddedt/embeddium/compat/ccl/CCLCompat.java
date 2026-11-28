@@ -3,7 +3,9 @@ package org.embeddedt.embeddium.compat.ccl;
 import codechicken.lib.render.block.BlockRenderingRegistry;
 import codechicken.lib.render.block.ICCBlockRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
+import me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderContext;
 import net.minecraft.core.Holder;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fml.ModList;
@@ -42,28 +44,38 @@ public class CCLCompat {
     public static void onClientSetup(FMLClientSetupEvent event) {
         if(ModList.get().isLoaded("codechickenlib")) {
             init();
-            BlockRendererRegistry.instance().registerRenderPopulator((resultList, ctx) -> {
-                if(!customGlobalRenderers.isEmpty()) {
-                    for(ICCBlockRenderer r : customGlobalRenderers) {
-                        if(r.canHandleBlock(ctx.world(), ctx.pos(), ctx.state(), ctx.renderLayer())) {
-                            resultList.add(createBridge(r));
+            BlockRendererRegistry.instance().registerRenderPopulator(new BlockRendererRegistry.RenderPopulator() {
+                @Override
+                public boolean mayHandle(BlockState state) {
+                    return !customGlobalRenderers.isEmpty()
+                            || customBlockRenderers.containsKey(ForgeRegistries.BLOCKS.getDelegateOrThrow(state.getBlock()))
+                            || customFluidRenderers.containsKey(ForgeRegistries.FLUIDS.getDelegateOrThrow(state.getFluidState().getType()));
+                }
+
+                @Override
+                public void fillCustomRenderers(List<BlockRendererRegistry.Renderer> resultList, BlockRenderContext ctx) {
+                    if(!customGlobalRenderers.isEmpty()) {
+                        for(ICCBlockRenderer r : customGlobalRenderers) {
+                            if(r.canHandleBlock(ctx.world(), ctx.pos(), ctx.state(), ctx.renderLayer())) {
+                                resultList.add(createBridge(r));
+                            }
                         }
                     }
-                }
-                if(!customBlockRenderers.isEmpty()) {
-                    Block block = ctx.state().getBlock();
-                    var holder = ForgeRegistries.BLOCKS.getDelegateOrThrow(block);
-                    var renderer = customBlockRenderers.get(holder);
-                    if (renderer != null && renderer.canHandleBlock(ctx.world(), ctx.pos(), ctx.state(), ctx.renderLayer())) {
-                        resultList.add(createBridge(renderer));
+                    if(!customBlockRenderers.isEmpty()) {
+                        Block block = ctx.state().getBlock();
+                        var holder = ForgeRegistries.BLOCKS.getDelegateOrThrow(block);
+                        var renderer = customBlockRenderers.get(holder);
+                        if (renderer != null && renderer.canHandleBlock(ctx.world(), ctx.pos(), ctx.state(), ctx.renderLayer())) {
+                            resultList.add(createBridge(renderer));
+                        }
                     }
-                }
-                if(!customFluidRenderers.isEmpty()) {
-                    Fluid fluid = ctx.state().getFluidState().getType();
-                    var holder = ForgeRegistries.FLUIDS.getDelegateOrThrow(fluid);
-                    var renderer = customFluidRenderers.get(holder);
-                    if (renderer != null && renderer.canHandleBlock(ctx.world(), ctx.pos(), ctx.state(), ctx.renderLayer())) {
-                        resultList.add(createBridge(renderer));
+                    if(!customFluidRenderers.isEmpty()) {
+                        Fluid fluid = ctx.state().getFluidState().getType();
+                        var holder = ForgeRegistries.FLUIDS.getDelegateOrThrow(fluid);
+                        var renderer = customFluidRenderers.get(holder);
+                        if (renderer != null && renderer.canHandleBlock(ctx.world(), ctx.pos(), ctx.state(), ctx.renderLayer())) {
+                            resultList.add(createBridge(renderer));
+                        }
                     }
                 }
             });

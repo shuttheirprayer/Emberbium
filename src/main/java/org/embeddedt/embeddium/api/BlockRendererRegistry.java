@@ -2,6 +2,7 @@ package org.embeddedt.embeddium.api;
 
 import me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderContext;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.model.data.ModelData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
@@ -19,6 +20,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class BlockRendererRegistry {
     private static final BlockRendererRegistry instance = new BlockRendererRegistry();
     private final List<RenderPopulator> renderPopulators = new CopyOnWriteArrayList<>();
+    private volatile int generation;
     private BlockRendererRegistry() {}
 
     public static BlockRendererRegistry instance() {
@@ -30,6 +32,21 @@ public class BlockRendererRegistry {
      */
     public void registerRenderPopulator(RenderPopulator populator) {
         renderPopulators.add(populator);
+        generation++;
+    }
+
+    public int generation() {
+        return generation;
+    }
+
+    public boolean mayHandle(BlockState state) {
+        for(RenderPopulator populator : renderPopulators) {
+            if(populator.mayHandle(state)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -58,6 +75,10 @@ public class BlockRendererRegistry {
 
     public interface RenderPopulator {
         void fillCustomRenderers(List<Renderer> resultList, BlockRenderContext ctx);
+
+        default boolean mayHandle(BlockState state) {
+            return true;
+        }
 
         static RenderPopulator forRenderer(Renderer renderer) {
             return (resultList, ctx) -> resultList.add(renderer);

@@ -123,21 +123,23 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
                         if (blockState.getRenderShape() == RenderShape.MODEL) {
                             BakedModel model = cache.getBlockModels()
                                 .getBlockModel(blockState);
-                            ModelData modelData = model.getModelData(context.localSlice(), blockPos, blockState, modelDataMap.getOrDefault(blockPos, ModelData.EMPTY));
+                            if (!cache.getBlockRenderer().isHiddenModelBlock(blockState, model, context.localSlice(), blockPos)) {
+                                ModelData modelData = model.getModelData(context.localSlice(), blockPos, blockState, modelDataMap.getOrDefault(blockPos, ModelData.EMPTY));
 
-                            long seed = blockState.getSeed(blockPos);
-                            random.setSeed(seed);
+                                long seed = blockState.getSeed(blockPos);
+                                random.setSeed(seed);
 
-                            // Embeddium: Ideally we'd do this before the call to getModelData, but that requires an
-                            // LVT reordering to move "long seed" further up. We will have to do this in 21.
-                            model = UnwrappableBakedModel.unwrapIfPossible(model, random);
+                                // Embeddium: Ideally we'd do this before the call to getModelData, but that requires an
+                                // LVT reordering to move "long seed" further up. We will have to do this in 21.
+                                model = UnwrappableBakedModel.unwrapIfPossible(model, random);
 
-                            random.setSeed(seed);
+                                random.setSeed(seed);
 
-                            for (RenderType layer : model.getRenderTypes(blockState, random, modelData)) {
-                                context.update(blockPos, modelOffset, blockState, model, seed, modelData, layer);
-                                cache.getBlockRenderer()
-                                        .renderModel(context, buffers);
+                                for (RenderType layer : model.getRenderTypes(blockState, random, modelData)) {
+                                    context.update(blockPos, modelOffset, blockState, model, seed, modelData, layer);
+                                    cache.getBlockRenderer()
+                                            .renderModel(context, buffers);
+                                }
                             }
                         }
 
