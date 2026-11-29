@@ -1,5 +1,6 @@
 package org.embeddedt.embeddium.gui.animation;
 
+import me.jellysquid.mods.sodium.client.SodiumClientMod;
 import net.minecraft.Util;
 
 public final class Animation {
@@ -40,7 +41,7 @@ public final class Animation {
         long now = Util.getMillis();
         long elapsed = now - this.lastUpdate;
 
-        if (!this.started || elapsed > RESYNC_THRESHOLD_MILLIS) {
+        if (!this.started || elapsed > RESYNC_THRESHOLD_MILLIS || !SodiumClientMod.options().quality.enableMenuAnimations) {
             this.lastUpdate = now;
             this.started = true;
             this.value = this.target;

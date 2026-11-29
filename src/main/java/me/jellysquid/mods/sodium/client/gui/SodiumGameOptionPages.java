@@ -151,6 +151,11 @@ public class SodiumGameOptionPages {
                         .setControl(TickBoxControl::new)
                         .setBinding((opts, value) -> opts.showAutosaveIndicator().set(value), opts -> opts.showAutosaveIndicator().get())
                         .build())
+                .add(OptionImpl.createBuilder(boolean.class, sodiumOpts)
+                        .setId(StandardOptions.Option.MENU_ANIMATIONS)
+                        .setControl(TickBoxControl::new)
+                        .setBinding((opts, value) -> opts.quality.enableMenuAnimations = value, opts -> opts.quality.enableMenuAnimations)
+                        .build())
                 .build());
 
         return new OptionPage(Component.translatable("stat.generalButton"), ImmutableList.copyOf(groups));

@@ -23,6 +23,7 @@ import me.jellysquid.mods.sodium.client.render.chunk.terrain.material.Material;
 import me.jellysquid.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import me.jellysquid.mods.sodium.client.util.DirectionUtil;
 import me.jellysquid.mods.sodium.client.util.ModelQuadUtil;
+import net.caffeinemc.mods.sodium.api.util.ColorABGR;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -98,6 +99,8 @@ public class BlockRenderer {
     private int cachedTintColor;
 
     private final boolean useRenderPassOptimization;
+
+    private boolean usePassOptimization;
 
     private final boolean useHiddenBlockSkip;
     private final Reference2ByteOpenHashMap<BlockState> customRendererStates = new Reference2ByteOpenHashMap<>();
@@ -198,17 +201,22 @@ public class BlockRenderer {
         }
 
         boolean canReorientNullCullface = true;
+        boolean canOptimizePassNullCullface = this.useRenderPassOptimization;
 
         for (Direction face : DirectionUtil.ALL_DIRECTIONS) {
             List<BakedQuad> quads = this.getGeometry(ctx, face);
 
             if (!quads.isEmpty() && this.isFaceVisible(ctx, face)) {
                 this.useReorienting = true;
+                this.usePassOptimization = this.useRenderPassOptimization;
                 this.renderQuadList(ctx, material, lighter, colorizer, renderOffset, buffers, meshBuilder, quads, face);
                 if (!this.useReorienting) {
                     // Reorienting was disabled on this side, make sure it's disabled for the null cullface too, in case
                     // a mod layers textures in different lists
                     canReorientNullCullface = false;
+                }
+                if (!this.usePassOptimization) {
+                    canOptimizePassNullCullface = false;
                 }
             }
         }
@@ -217,6 +225,7 @@ public class BlockRenderer {
 
         if (!all.isEmpty()) {
             this.useReorienting = canReorientNullCullface;
+            this.usePassOptimization = canOptimizePassNullCullface;
             this.renderQuadList(ctx, material, lighter, colorizer, renderOffset, buffers, meshBuilder, all, null);
         }
     }
@@ -270,23 +279,62 @@ public class BlockRenderer {
         return true;
     }
 
-    private ChunkModelBuilder chooseOptimalBuilder(Material defaultMaterial, ChunkBuildBuffers buffers, ChunkModelBuilder defaultBuilder, BakedQuadView quad) {
-        if (defaultMaterial == DefaultMaterials.SOLID || !this.useRenderPassOptimization || (quad.getFlags() & ModelQuadFlags.IS_TRUSTED_SPRITE) == 0 || quad.getSprite() == null) {
-            // No improvement possible
-            return defaultBuilder;
+    private static SpriteTransparencyLevel getQuadTransparencyLevel(BakedQuadView quad) {
+        TextureAtlasSprite sprite = quad.getSprite();
+
+        if ((quad.getFlags() & ModelQuadFlags.IS_TRUSTED_SPRITE) == 0 || sprite == null || hasNonOpaqueVertexColor(quad)) {
+            return SpriteTransparencyLevel.TRANSLUCENT;
         }
 
-        SpriteTransparencyLevel level = SpriteTransparencyLevelHolder.getTransparencyLevel(quad.getSprite().contents());
+        SpriteTransparencyLevel level = SpriteTransparencyLevelHolder.getTransparencyLevel(sprite.contents());
+
+        return level != null ? level : SpriteTransparencyLevel.TRANSLUCENT;
+    }
+
+    private static boolean hasNonOpaqueVertexColor(BakedQuadView quad) {
+        for (int i = 0; i < 4; i++) {
+            if (ColorABGR.unpackAlpha(quad.getColor(i)) != 255) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean checkQuadsLayeredInPassOrder(List<BakedQuad> quads) {
+        SpriteTransparencyLevel highestSeenLevel = SpriteTransparencyLevel.OPAQUE;
+
+        // noinspection ForLoopReplaceableByForEach
+        for (int i = 0, quadsSize = quads.size(); i < quadsSize; i++) {
+            SpriteTransparencyLevel level = getQuadTransparencyLevel((BakedQuadView) quads.get(i));
+
+            if (level.ordinal() < highestSeenLevel.ordinal()) {
+                return false;
+            }
+
+            highestSeenLevel = level;
+        }
+
+        return true;
+    }
+
+    private Material chooseOptimalMaterial(Material defaultMaterial, BakedQuadView quad) {
+        if (defaultMaterial == DefaultMaterials.SOLID || !this.usePassOptimization) {
+            // No improvement possible
+            return defaultMaterial;
+        }
+
+        SpriteTransparencyLevel level = getQuadTransparencyLevel(quad);
 
         if (level == SpriteTransparencyLevel.OPAQUE && defaultMaterial.pass.supportsFragmentDiscard()) {
             // Can use solid with no visual difference
-            return buffers.get(DefaultMaterials.SOLID);
+            return DefaultMaterials.SOLID;
         } else if (level == SpriteTransparencyLevel.TRANSPARENT && defaultMaterial == DefaultMaterials.TRANSLUCENT) {
             // Can use cutout_mipped with no visual difference
-            return buffers.get(DefaultMaterials.CUTOUT_MIPPED);
+            return DefaultMaterials.CUTOUT_MIPPED;
         } else {
             // Have to use default
-            return defaultBuilder;
+            return defaultMaterial;
         }
     }
 
@@ -299,6 +347,10 @@ public class BlockRenderer {
             this.useReorienting = false;
         }
 
+        if (this.usePassOptimization && material != DefaultMaterials.SOLID && !checkQuadsLayeredInPassOrder(quads)) {
+            this.usePassOptimization = false;
+        }
+
         // This is a very hot allocation, iterate over it manually
         // noinspection ForLoopReplaceableByForEach
         for (int i = 0, quadsSize = quads.size(); i < quadsSize; i++) {
@@ -307,9 +359,11 @@ public class BlockRenderer {
             final var lightData = this.getVertexLight(ctx, quad.hasAmbientOcclusion() ? lighter : this.lighters.getLighter(LightMode.FLAT), cullFace, quad);
             final var vertexColors = this.getVertexColors(ctx, colorizer, quad);
 
-            ChunkModelBuilder builder = this.chooseOptimalBuilder(material, buffers, defaultBuilder, quad);
+            Material quadMaterial = this.chooseOptimalMaterial(material, quad);
+            ChunkModelBuilder builder = quadMaterial == material ? defaultBuilder : buffers.get(quadMaterial);
+            Material vertexMaterial = quadMaterial == DefaultMaterials.SOLID ? material : quadMaterial;
 
-            this.writeGeometry(ctx, builder, offset, material, quad, vertexColors, lightData);
+            this.writeGeometry(ctx, builder, offset, vertexMaterial, quad, vertexColors, lightData);
 
             TextureAtlasSprite sprite = quad.getSprite();
 

@@ -65,5 +65,6 @@ public final class StandardOptions {
         public static final ResourceLocation HIDDEN_BLOCK_SKIP = new ResourceLocation(SodiumClientMod.MODID, "hidden_block_skip");
         public static final ResourceLocation CHUNK_FADE_IN = new ResourceLocation(SodiumClientMod.MODID, "chunk_fade_in");
         public static final ResourceLocation CHUNK_FADE_IN_DURATION = new ResourceLocation(SodiumClientMod.MODID, "chunk_fade_in_duration");
+        public static final ResourceLocation MENU_ANIMATIONS = new ResourceLocation(SodiumClientMod.MODID, "menu_animations");
     }
 }

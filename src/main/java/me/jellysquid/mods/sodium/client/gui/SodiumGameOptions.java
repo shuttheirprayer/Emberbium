@@ -74,6 +74,8 @@ public class SodiumGameOptions {
         public boolean enableChunkFadeIn = true;
         public int chunkFadeInDuration = 750;
 
+        public boolean enableMenuAnimations = true;
+
         public boolean useQuadNormalsForShading = false;
     }
 

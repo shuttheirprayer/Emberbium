@@ -14,5 +14,7 @@
   "embeddium.options.chunk_fade_in.tooltip": "When enabled, newly loaded chunks fade in out of the fog over a short moment instead of popping in. Chunks that are not fading cost nothing extra.\n\nThis has no effect when a shader pack is active.",
   "embeddium.options.chunk_fade_in_duration.name": "Chunk Fade-In Duration",
   "embeddium.options.chunk_fade_in_duration.tooltip": "How long newly loaded chunks take to fade in when Chunk Fade-In is enabled.",
-  "embeddium.options.chunk_fade_in_duration.value": "%s ms"
+  "embeddium.options.chunk_fade_in_duration.value": "%s ms",
+  "embeddium.options.menu_animations.name": "Menu Animations",
+  "embeddium.options.menu_animations.tooltip": "When enabled all of the menu smooth menu animations will be disabled."
 }
