@@ -63,6 +63,8 @@ public class SodiumGameOptions {
         public boolean disableIncompatibleModWarnings = false;
 
         public int cpuRenderAheadLimit = 3;
+
+        public boolean shareChunkSectionsInSingleplayer = true;
     }
 
     public static class QualitySettings {

@@ -1,5 +1,6 @@
 package me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline;
 
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import me.jellysquid.mods.sodium.client.compat.ccl.SinkingVertexBuilder;
 import me.jellysquid.mods.sodium.client.model.light.LightMode;
 import me.jellysquid.mods.sodium.client.model.light.LightPipeline;
@@ -76,6 +77,8 @@ public class FluidRenderer {
     private final SinkingVertexBuilder fluidVertexBuilder = new SinkingVertexBuilder();
 
     private final ChunkColorWriter colorEncoder = ChunkColorWriter.get();
+
+    private final Reference2ObjectOpenHashMap<FluidState, Material> materials = new Reference2ObjectOpenHashMap<>();
 
     public FluidRenderer(ColorProviderRegistry colorProviderRegistry, LightPipelineProvider lighters) {
         this.quad.setLightFace(Direction.UP);
@@ -171,7 +174,11 @@ public class FluidRenderer {
     }
 
     public void render(WorldSlice world, FluidState fluidState, BlockPos blockPos, BlockPos offset, ChunkBuildBuffers buffers) {
-        var material = DefaultMaterials.forFluidState(fluidState);
+        Material material = this.materials.get(fluidState);
+        if (material == null) {
+            material = DefaultMaterials.forFluidState(fluidState);
+            this.materials.put(fluidState, material);
+        }
         var meshBuilder = buffers.get(material);
 
         // Embeddium: Delegate to vanilla liquid renderer if fluid has this tag.

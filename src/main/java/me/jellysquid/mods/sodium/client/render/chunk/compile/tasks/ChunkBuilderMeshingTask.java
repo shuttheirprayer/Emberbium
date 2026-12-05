@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.ChunkRenderTypeSet;
 import net.minecraftforge.client.model.data.ModelData;
 import org.embeddedt.embeddium.api.ChunkDataBuiltEvent;
 import org.embeddedt.embeddium.chunk.MeshAppenderRenderer;
@@ -50,6 +51,8 @@ import java.util.Objects;
  * array allocations, they are pooled to ensure that the garbage collector doesn't become overloaded.
  */
 public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> {
+
+    private static final RenderType[] CHUNK_LAYERS = RenderType.chunkBufferLayers().toArray(new RenderType[0]);
 
     private final RandomSource random = new SingleThreadedRandomSource(42L);
 
@@ -135,10 +138,13 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
 
                                 random.setSeed(seed);
 
-                                for (RenderType layer : model.getRenderTypes(blockState, random, modelData)) {
-                                    context.update(blockPos, modelOffset, blockState, model, seed, modelData, layer);
-                                    cache.getBlockRenderer()
-                                            .renderModel(context, buffers);
+                                ChunkRenderTypeSet renderTypes = model.getRenderTypes(blockState, random, modelData);
+                                for (RenderType layer : CHUNK_LAYERS) {
+                                    if (renderTypes.contains(layer)) {
+                                        context.update(blockPos, modelOffset, blockState, model, seed, modelData, layer);
+                                        cache.getBlockRenderer()
+                                                .renderModel(context, buffers);
+                                    }
                                 }
                             }
                         }
