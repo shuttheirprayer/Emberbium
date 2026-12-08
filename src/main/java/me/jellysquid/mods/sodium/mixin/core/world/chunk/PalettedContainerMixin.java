@@ -61,15 +61,11 @@ public abstract class PalettedContainerMixin<T> implements ReadableContainerExte
     private void embeddium$unshare() {
         if (this.embeddium$shared) {
             this.embeddium$shared = false;
+            this.embeddium$foreign = false;
             PalettedContainer.Data<T> old = this.data;
-            if (this.embeddium$foreign) {
-                this.embeddium$foreign = false;
-                PalettedContainer.Data<T> fresh = this.createOrReuseData(null, old.storage().getBits());
-                fresh.copyFrom(old.palette(), old.storage());
-                this.data = fresh;
-            } else {
-                this.data = old.copy();
-            }
+            PalettedContainer.Data<T> fresh = this.createOrReuseData(null, old.storage().getBits());
+            fresh.copyFrom(old.palette(), old.storage());
+            this.data = fresh;
         }
     }
 
